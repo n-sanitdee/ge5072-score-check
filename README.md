@@ -28,7 +28,12 @@ GitHub Pages redeploys in about a minute. The build refuses to run if a new exer
 A column that nobody has a non-zero mark in yet (Course Evaluation, Part B, today) shows as
 "รอบันทึก" instead of 0, and is left out of the total until it is entered.
 
-Final Project: while `FP_PRESENTATION_PENDING = True` in `build_scores.py`, the page shows the
-Final Projects column as Report /8 plus Presentation "รอบันทึก" /2. Once the presentation points are
-in the tracker (column holds the full /10), set it to False and rebuild; the build stops with a
-reminder if it sees a mark above 8 while the flag is still True.
+Final Project: since 2 Dec 2026 the tracker's Final Projects column holds the full /10 (written /8 +
+presentation /2). The page splits it into "Company Profile & Describing Trend" /8 and "Presentation" /2
+using `Pseudonymisation/shareable/GE5072_FP_Presentation.csv` (Code + presentation points only), which
+`Pseudonymisation/fp_presentation_extract.py` writes from the Final Project grading workbook. After any
+grading change, run that script first, then the build; the build stops if a total does not fit its
+presentation points. (`FP_PRESENTATION_PENDING = True` is the older mode: column = written /8 only,
+Presentation shown as "เร็ว ๆ นี้".)
+
+Busuu is shown with one decimal (6.0, 6.2, 10.0), as in the coordinator's Busuu file.

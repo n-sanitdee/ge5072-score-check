@@ -67,6 +67,7 @@ button:disabled{opacity:.6;cursor:wait}
 .tile{border-radius:11px;padding:7px 9px 7px;background:color-mix(in srgb,var(--c) 7%,#fff);border:1px solid color-mix(in srgb,var(--c) 22%,#fff);
   display:flex;flex-direction:column;gap:2px;min-width:0}
 .t-lbl{font-size:12.5px;font-weight:600;color:var(--ink2);line-height:1.2}
+.t-lbl.long{font-size:11px;line-height:1.15}
 .t-val{font-size:18px;font-weight:800;color:var(--ink);line-height:1.15;font-variant-numeric:tabular-nums;white-space:nowrap}
 .t-val small{font-size:12px;color:var(--muted);font-weight:600}
 .t-val.pend{color:var(--wait);font-size:15px}
@@ -170,16 +171,27 @@ button:disabled{opacity:.6;cursor:wait}
     { k: "a2",    name: "Assignment 2", max: 2.5, c: "var(--orange)", sub: true },
     { k: "a3",    name: "Assignment 3", max: 2.5, c: "var(--orange)", sub: true },
     { k: "fp",    name: "Final Project", max: 10, c: "var(--green)" },
-    { k: "busuu", name: "Busuu", max: 10, c: "var(--pink)" },
+    // Busuu keeps one decimal, as in the coordinator's Busuu file (6.0, 6.2, 10.0).
+    { k: "busuu", name: "Busuu", max: 10, c: "var(--pink)", dp: 1 },
   ];
   // Until the presentation marks are entered, the Final Projects column holds the report only (out of 8).
-  const itemsFor = (data) => !data.fpSplit ? ITEMS : ITEMS.flatMap((it) => it.k !== "fp" ? [it] : [
-    { ...it, name: "Report", max: 8 },
+  // Since 2 Dec 2026 the column holds the full /10 and each record carries its presentation points
+  // (fpPres), so the page shows the two parts: written (fp - fpPres) /8 and presentation /2.
+  const itemsFor = (data) => data.fpPres ? ITEMS.flatMap((it) => it.k !== "fp" ? [it] : [
+    { ...it, k: "fpW", name: "Company Profile & Describing Trend", max: 8, long: true, fpPart: true },
+    { k: "fpPres", name: "Presentation", max: 2, c: "var(--green)", fpPart: true },
+  ]) : !data.fpSplit ? ITEMS : ITEMS.flatMap((it) => it.k !== "fp" ? [it] : [
+    { ...it, name: "Company Profile & Describing Trend", max: 8, long: true },
     { k: "fpPres", name: "Presentation", max: 2, c: "var(--green)", soon: true },
   ]);
 
   function render(data, code, rec) {
     const pending = new Set(data.pending || []);
+    if (data.fpPres) {
+      rec = { ...rec };
+      if (isNum(rec.fp)) { rec.fpPres = isNum(rec.fpPres) ? rec.fpPres : 0; rec.fpW = r2(rec.fp - rec.fpPres); }
+      else { rec.fpW = rec.fp; if (typeof rec.fp === "string") rec.fpPres = null; }
+    }
     let base = 0;
     const waiting = [];
     const tiles = itemsFor(data).map((it) => {
@@ -194,7 +206,7 @@ button:disabled{opacity:.6;cursor:wait}
         waiting.push(it.name);
       } else if (isNum(v)) {
         base += v; pct = v / it.max;
-        val = `${fmt(v)}<small> / ${it.max}</small>`;
+        val = `${it.dp != null ? v.toFixed(it.dp) : fmt(v)}<small> / ${it.max}</small>`;
         if (it.sub && v <= 0) tag = '<span class="tag no">ไม่พบการส่ง</span>';
       } else if (typeof v === "string" && v) {
         pend = true; val = `รอตรวจ <small>/ ${it.max}</small>`;
@@ -203,10 +215,10 @@ button:disabled{opacity:.6;cursor:wait}
       } else {
         val = `0<small> / ${it.max}</small>`;
         if (it.sub) tag = '<span class="tag no">ไม่พบการส่ง</span>';
-        else if (it.k === "fp") tag = '<span class="tag no">ยังไม่มีคะแนน</span>';
+        else if (it.k === "fp" || it.fpPart) tag = '<span class="tag no">ยังไม่มีคะแนน</span>';
       }
       return `<div class="tile" style="--c:${it.c}">
-        <div class="t-lbl">${esc(it.name)}</div>
+        <div class="t-lbl${it.long ? " long" : ""}">${esc(it.name)}</div>
         <div class="t-val${pend ? " pend" : ""}">${val}</div>${tag}
         <div class="t-bar"><i style="width:${Math.min(100, pct * 100).toFixed(1)}%"></i></div></div>`;
     }).join("");
