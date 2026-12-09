@@ -152,8 +152,9 @@ button:disabled{opacity:.6;cursor:wait}
     return JSON.parse(new TextDecoder().decode(pt));
   }
 
-  const r2 = (x) => Math.round((x + Number.EPSILON) * 100) / 100;
-  const fmt = (x) => (Math.round(x * 100) / 100).toLocaleString("en-US", { maximumFractionDigits: 2 });
+  // 1 decimal only, never 2 (Mew, 9 Dec 2026). Every score is rounded half-up to 1 dp before it is shown or added.
+  const r2 = (x) => Math.round((x + 1e-9) * 10) / 10;
+  const fmt = (x) => r2(x).toLocaleString("en-US", { maximumFractionDigits: 1 });
   const isNum = (v) => typeof v === "number";
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const TH_MONTHS = ["ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.", "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค."];
@@ -162,6 +163,8 @@ button:disabled{opacity:.6;cursor:wait}
     return `${dd} ${TH_MONTHS[m - 1]} ${y + 543}${t ? " เวลา " + t + " น." : ""}`;
   }
 
+  // Bonus (Part A + Part B) tops up Class Participation (attendance + evaluation) only, max 12.5 — team decision 9 Dec 2026.
+  const CP_MAX = 12.5;
   // คะแนนเก็บ (อาจารย์ไทย) = 45, as announced in Teams on 26 Nov 2026. Order = tile order (3 per row).
   const ITEMS = [
     { k: "att",   name: "เข้าเรียน", max: 10, c: "var(--blue)" },
@@ -205,7 +208,7 @@ button:disabled{opacity:.6;cursor:wait}
         pend = true; val = `รอบันทึก <small>/ ${it.max}</small>`;
         waiting.push(it.name);
       } else if (isNum(v)) {
-        base += v; pct = v / it.max;
+        base += r2(v); pct = v / it.max;
         val = `${it.dp != null ? v.toFixed(it.dp) : fmt(v)}<small> / ${it.max}</small>`;
         if (it.sub && v <= 0) tag = '<span class="tag no">ไม่พบการส่ง</span>';
       } else if (typeof v === "string" && v) {
@@ -241,9 +244,14 @@ button:disabled{opacity:.6;cursor:wait}
       return `<span class="chip done${part ? " part" : ""}" title="${ex}${wk ? " (Wk " + wk + ")" : ""} · ได้ ${got}/${mx}"><b>${ex}${part ? ` · ${got}/${mx}` : ""}</b>${w}</span>`;
     }).join("");
 
-    const raw = r2(base + (aPct || 0) + (bPct || 0));
-    const counted = Math.min(45, raw);
-    const fromBonus = Math.max(0, counted - Math.min(base, 45));
+    // Since 9 Dec 2026 (team decision) the bonus is added to Class Participation only:
+    // CP = attendance 10 + course evaluation 2.5, and CP with the bonus stops at 12.5.
+    const cpOf = (k) => (isNum(rec[k]) && !pending.has(k) ? rec[k] : 0);
+    const cpBase = r2(cpOf("att") + cpOf("eval"));
+    const bonus = r2((aPct || 0) + (bPct || 0));
+    const cpWith = r2(Math.min(CP_MAX, cpBase + bonus));
+    const fromBonus = r2(cpWith - cpBase);
+    const counted = r2(base - cpBase + cpWith);
     const seg = (x, col) => `<i style="width:${(Math.max(0, x) / 45 * 100).toFixed(2)}%;background:${col}"></i>`;
     const pv = (p) => p === null ? '<span class="pend">รอ</span>' : `<b>${fmt(p)}</b>`;
 
@@ -254,7 +262,8 @@ button:disabled{opacity:.6;cursor:wait}
         <div class="bigrow"><div class="big">${fmt(counted)} <small>/ 45</small></div>
           <div class="lbl">คะแนนเก็บ อาจารย์ไทย<br>รวม Bonus แล้ว</div></div>
         <div class="bar">${seg(Math.min(base, 45), "var(--blue)")}${seg(fromBonus, "var(--violet)")}</div>
-        <div class="eq">${fmt(base)} + Part A ${pv(aPct)} + Part B ${pv(bPct)} = <b>${fmt(raw)}</b>${raw > 45 ? " → นับเต็ม 45" : " (สูงสุด 45)"}</div>
+        <div class="eq">Class Participation ${fmt(cpBase)} + Part A ${pv(aPct)} + Part B ${pv(bPct)} → <b>${fmt(cpWith)}</b> (สูงสุด ${CP_MAX})</div>
+        <div class="eq">คะแนนเก็บ ${fmt(base)} + Bonus ที่นับได้ <b>${fmt(fromBonus)}</b> = <b>${fmt(counted)}</b></div>
         ${waiting.length ? `<div class="wait-line">⏳ รอคะแนน: ${waiting.map(esc).join(" · ")}</div>` : ""}
       </div>`;
 
