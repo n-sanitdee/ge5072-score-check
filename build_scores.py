@@ -140,6 +140,9 @@ def main():
         for k, col in COLUMNS.items():
             rec[k] = num(r[col])
         rec["ex"] = {e: num(r[e]) for e in EXERCISES if num(r[e]) not in (None, 0)}
+        # Class Participation points added by the teacher in reg (tracker column "CP Adjustment").
+        if num(r.get("CP Adjustment")):
+            rec["cpAdj"] = num(r["CP Adjustment"])
         records[code] = rec
     if DEMO_CODE in records:
         sys.exit("A real student holds S-TEST; pick another demo code.")

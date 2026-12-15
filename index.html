@@ -251,7 +251,11 @@ button:disabled{opacity:.6;cursor:wait}
     const bonus = r2((aPct || 0) + (bPct || 0));
     const cpWith = r2(Math.min(CP_MAX, cpBase + bonus));
     const fromBonus = r2(cpWith - cpBase);
-    const counted = r2(base - cpBase + cpWith);
+    // Points the teacher added to Class Participation in reg (a few students only).
+    const cpAdj = isNum(rec.cpAdj) ? r2(Math.min(rec.cpAdj, CP_MAX - cpWith)) : 0;
+    const cpFinal = r2(cpWith + cpAdj);
+    const adjTxt = cpAdj ? ` + ปรับเพิ่ม <b>${fmt(cpAdj)}</b>` : "";
+    const counted = r2(base - cpBase + cpFinal);
     const seg = (x, col) => `<i style="width:${(Math.max(0, x) / 45 * 100).toFixed(2)}%;background:${col}"></i>`;
     const pv = (p) => p === null ? '<span class="pend">รอ</span>' : `<b>${fmt(p)}</b>`;
 
@@ -261,9 +265,9 @@ button:disabled{opacity:.6;cursor:wait}
           ${rec.demo ? '<span class="demo">ตัวอย่าง · ไม่ใช่คะแนนจริง</span>' : `<span class="stamp">อัปเดต ${esc(thaiDate(data.updated))}</span>`}</div>
         <div class="bigrow"><div class="big">${fmt(counted)} <small>/ 45</small></div>
           <div class="lbl">คะแนนเก็บ อาจารย์ไทย<br>รวม Bonus แล้ว</div></div>
-        <div class="bar">${seg(Math.min(base, 45), "var(--blue)")}${seg(fromBonus, "var(--violet)")}</div>
-        <div class="eq">Class Participation ${fmt(cpBase)} + Part A ${pv(aPct)} + Part B ${pv(bPct)} → <b>${fmt(cpWith)}</b> (สูงสุด ${CP_MAX})</div>
-        <div class="eq">คะแนนเก็บ ${fmt(base)} + Bonus ที่นับได้ <b>${fmt(fromBonus)}</b> = <b>${fmt(counted)}</b></div>
+        <div class="bar">${seg(Math.min(base, 45), "var(--blue)")}${seg(r2(fromBonus + cpAdj), "var(--violet)")}</div>
+        <div class="eq">Class Participation ${fmt(cpBase)} + Part A ${pv(aPct)} + Part B ${pv(bPct)}${adjTxt} → <b>${fmt(cpFinal)}</b> (สูงสุด ${CP_MAX})</div>
+        <div class="eq">คะแนนเก็บ ${fmt(base)} + Bonus ที่นับได้ <b>${fmt(fromBonus)}</b>${adjTxt} = <b>${fmt(counted)}</b></div>
         ${waiting.length ? `<div class="wait-line">⏳ รอคะแนน: ${waiting.map(esc).join(" · ")}</div>` : ""}
       </div>`;
 
